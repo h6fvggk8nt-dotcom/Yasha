@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>Яша</title>
+  <style>
+    :root{color-scheme:dark;--bg:#080808;--panel:#121212;--line:#292929;--muted:#858585;--white:#f4f4f4}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:var(--bg);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    body{min-height:100svh;overflow:hidden}
+    button,input,textarea{font:inherit}
+    button{color:inherit}
+    .app{min-height:100svh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 15px) 18px calc(env(safe-area-inset-bottom) + 16px);max-width:760px;margin:auto}
+    header{height:46px;display:flex;align-items:center;justify-content:space-between}
+    .brand{font-size:21px;font-weight:650;letter-spacing:.02em}
+    .top-actions{display:flex;gap:8px}
+    .icon-btn{width:39px;height:39px;border:1px solid transparent;border-radius:50%;background:transparent;color:#aaa;display:grid;place-items:center;cursor:pointer}
+    .icon-btn:active,.icon-btn.active{background:#1b1b1b;border-color:#333;color:#fff}
+    .icon-btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+    main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;position:relative}
+    .orb-wrap{width:min(68vw,300px);aspect-ratio:1;position:relative;display:grid;place-items:center;margin-top:-22px}
+    .ring{position:absolute;inset:7%;border:1px solid rgba(255,255,255,.17);border-radius:50%;transform:scale(.88);opacity:.5}
+    .ring.r2{inset:0;transform:scale(.86);opacity:.28}
+    .ring.r3{inset:15%;transform:scale(.9);opacity:.24}
+    .orb{width:43%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0,#cfcfcf 16%,#777 42%,#242424 72%,#101010 100%);box-shadow:0 0 42px rgba(255,255,255,.12),inset -12px -16px 25px rgba(0,0,0,.7),inset 5px 6px 15px rgba(255,255,255,.5);position:relative;z-index:2;transition:transform .35s ease,filter .35s ease}
+    .orb:after{content:"";position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.8),transparent 60%);filter:blur(8px)}
+    .status{font-size:15px;letter-spacing:.02em;margin-top:27px;color:#eee}
+    .substatus{font-size:12px;color:var(--muted);margin-top:8px;min-height:17px;text-align:center}
+    .visualizer{height:30px;display:flex;align-items:center;gap:4px;margin-top:18px;opacity:.7}
+    .bar{width:2px;height:5px;border-radius:3px;background:#eee;transform-origin:center;transition:height .2s}
+    .app[data-state="listening"] .ring{animation:ring 2.2s ease-out infinite}
+    .app[data-state="listening"] .ring.r2{animation-delay:.7s}
+    .app[data-state="listening"] .ring.r3{animation-delay:1.4s}
+    .app[data-state="listening"] .orb{animation:listen 1.6s ease-in-out infinite}
+    .app[data-state="thinking"] .orb{animation:think 1.1s ease-in-out infinite;filter:brightness(.75)}
+    .app[data-state="speaking"] .ring{animation:speak 1.1s ease-in-out infinite alternate;opacity:.55}
+    .app[data-state="speaking"] .ring.r2{animation-delay:.2s}
+    .app[data-state="speaking"] .ring.r3{animation-delay:.4s}
+    .app[data-state="speaking"] .orb{animation:speakOrb .75s ease-in-out infinite alternate}
+    .app[data-state="listening"] .bar{animation:bars .55s ease-in-out infinite alternate}
+    .app[data-state="speaking"] .bar{animation:bars .32s ease-in-out infinite alternate}
+    .bar:nth-child(2n){animation-delay:.1s!important}.bar:nth-child(3n){animation-delay:.2s!important}.bar:nth-child(4n){animation-delay:.3s!important}
+    @keyframes ring{0%{transform:scale(.75);opacity:.5}100%{transform:scale(1.25);opacity:0}}
+    @keyframes listen{50%{transform:scale(1.055)}}
+    @keyframes think{50%{transform:scale(.94);filter:brightness(.55)}}
+    @keyframes speak{to{transform:scale(1.13);opacity:.1}}
+    @keyframes speakOrb{to{transform:scale(1.07);filter:brightness(1.25)}}
+    @keyframes bars{to{height:23px}}
+    .bottom{width:100%;padding-top:12px}
+    .composer{display:flex;align-items:center;gap:10px;border:1px solid #303030;background:#111;border-radius:28px;padding:7px 8px 7px 17px;min-height:56px}
+    .composer input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:14px}
+    .composer input::placeholder{color:#777}
+    .send,.mic{border:0;border-radius:50%;width:42px;height:42px;display:grid;place-items:center;cursor:pointer}
+    .send{background:#292929;color:#fff}
+    .mic{background:#f2f2f2;color:#080808;width:46px;height:46px}
+    .mic svg,.send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .hint{text-align:center;color:#666;font-size:10px;margin-top:12px}
+    .drawer{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;align-items:flex-end;z-index:10}
+    .drawer.open{display:flex}
+    .sheet{width:100%;max-width:760px;margin:auto auto 0;background:#111;border:1px solid #303030;border-bottom:0;border-radius:24px 24px 0 0;padding:17px 18px calc(env(safe-area-inset-bottom) + 22px);max-height:76svh;display:flex;flex-direction:column}
+    .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+    .sheet-title{font-size:16px;font-weight:600}
+    .close{border:0;background:#242424;color:#bbb;width:32px;height:32px;border-radius:50%;font-size:20px}
+    .sheet-content{overflow:auto;color:#ccc;font-size:14px;line-height:1.5}
+    .empty{color:#777;text-align:center;padding:28px 8px}
+    .entry{padding:11px 0;border-bottom:1px solid #292929;white-space:pre-wrap;overflow-wrap:anywhere}
+    .entry small{display:block;color:#777;font-size:10px;margin-bottom:4px}
+    .memory-form{display:flex;gap:8px;margin-top:12px}
+    .memory-form input{flex:1;min-width:0;background:#1b1b1b;border:1px solid #333;border-radius:12px;padding:11px;color:#fff}
+    .memory-form button{border:0;background:#eee;color:#111;border-radius:12px;padding:0 15px}
+    .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:#eee;color:#111;padding:9px 14px;border-radius:20px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;white-space:nowrap}
+    .toast.show{opacity:1}
+    @media(min-width:600px){.app{padding-left:28px;padding-right:28px}.orb-wrap{width:280px}}
+  </style>
+</head>
+<body>
+<div class="app" id="app" data-state="idle">
+  <header>
+    <div class="brand">Яша<span style="color:#777">.</span></div>
+    <nav class="top-actions" aria-label="Разделы">
+      <button class="icon-btn" id="historyBtn" aria-label="История диалогов" title="Диалоги"><svg viewBox="0 0 24 24"><path d="M4 5h16v12H8l-4 3z"/><path d="M8 9h8M8 13h5"/></svg></button>
+      <button class="icon-btn" id="memoryBtn" aria-label="Память" title="Память"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v4l-4 5a7 7 0 0 0 5 9h2a7 7 0 0 0 5-9l-4-5V3"/><path d="M8 14h8"/></svg></button>
+      <button class="icon-btn" id="settingsBtn" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.4l-.1-.2a1.7 1.7 0 0 0-1.5-1l-.2-.1-1.7-2.9.1-.2a1.7 1.7 0 0 0-.3-1.8l-.1-.2v-3.4l.2-.1a1.7 1.7 0 0 0 1-1.5l.1-.2 2.9-1.7.2.1a1.7 1.7 0 0 0 1.8-.3l.2-.1h3.4l.1.2a1.7 1.7 0 0 0 1.5 1l.2.1 1.7 2.9-.1.2a1.7 1.7 0 0 0 .3 1.8l.1.2v3.4z" transform="translate(-2 -2) scale(.92)"/></svg></button>
+    </nav>
+  </header>
+
+  <main>
+    <div class="orb-wrap" aria-hidden="true">
+      <div class="ring r2"></div><div class="ring r3"></div><div class="ring"></div><div class="orb"></div>
+    </div>
+    <div class="status" id="status">Я рядом</div>
+    <div class="substatus" id="substatus">Нажми на микрофон или напиши сообщение</div>
+    <div class="visualizer" aria-hidden="true" id="visualizer"></div>
+  </main>
+
+  <section class="bottom">
+    <form class="composer" id="composer">
+      <input id="messageInput" autocomplete="off" placeholder="Напиши Яше..." aria-label="Сообщение Яше">
+      <button class="send" type="submit" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="m5 12 14-7-5 14-2-6z"/><path d="m12 13 7-8"/></svg></button>
+      <button class="mic" type="button" id="micBtn" aria-label="Начать голосовой ввод"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button>
+    </form>
+    <div class="hint">ЛИЧНОЕ ПРОСТРАНСТВО · ЯША</div>
+  </section>
+</div>
+
+<div class="drawer" id="drawer">
+  <section class="sheet">
+    <div class="sheet-head"><div class="sheet-title" id="sheetTitle">Память</div><button class="close" id="closeDrawer" aria-label="Закрыть">×</button></div>
+    <div class="sheet-content" id="sheetContent"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const app = $('app'), status = $('status'), substatus = $('substatus');
+  const drawer = $('drawer'), sheetTitle = $('sheetTitle'), sheetContent = $('sheetContent');
+  const KEY = 'yasha_v2_data';
+  let data = JSON.parse(localStorage.getItem(KEY) || '{"memory":[],"history":[]}');
+  let recognition = null, listening = false, toastTimer;
+  const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+  const now = () => new Date().toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const showToast = message => { const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200); };
+  const setState = (state, title, detail) => { app.dataset.state=state;status.textContent=title;substatus.textContent=detail||''; };
+  const bars = $('visualizer'); for(let i=0;i<25;i++){const b=document.createElement('i');b.className='bar';bars.appendChild(b);}
+  function openDrawer(title, html){sheetTitle.textContent=title;sheetContent.innerHTML=html;drawer.classList.add('open');}
+  function closeDrawer(){drawer.classList.remove('open');}
+  $('closeDrawer').onclick=closeDrawer; drawer.addEventListener('click',e=>{if(e.target===drawer)closeDrawer();});
+  $('memoryBtn').onclick=()=>{
+    const items=data.memory.map((m,i)=>`<div class="entry"><small>${m.date||''}</small>${escapeHtml(m.text)} <button data-del="${i}" style="float:right;background:none;border:0;color:#888">Удалить</button></div>`).join('');
+    openDrawer('Память',`${items||'<div class="empty">Пока здесь пусто. Скажи или напиши: «Запомни, что…»</div>'}<form class="memory-form" id="memoryForm"><input id="memoryInput" placeholder="Что запомнить?"><button>Сохранить</button></form>`);
+    sheetContent.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{data.memory.splice(+b.dataset.del,1);save();$('memoryBtn').click();});
+    $('memoryForm').onsubmit=e=>{e.preventDefault();const v=$('memoryInput').value.trim();if(v){data.memory.unshift({text:v,date:now()});save();$('memoryBtn').click();showToast('Сохранено в памяти');}};
+  };
+  $('historyBtn').onclick=()=>{
+    const items=data.history.slice().reverse().map(m=>`<div class="entry"><small>${m.date} · ${m.role==='user'?'Ты':'Яша'}</small>${escapeHtml(m.text)}</div>`).join('');
+    openDrawer('Диалоги',items||'<div class="empty">История сообщений пока пуста.</div>');
+  };
+  $('settingsBtn').onclick=()=>openDrawer('Настройки','<div class="entry">Вибрация: зависит от поддержки браузера и настроек телефона.</div><div class="entry">Голосовой ввод: использует распознавание речи браузера, если оно доступно.</div><div class="entry">Пока это интерфейсная версия. Подключение настоящего ИИ и выполнение задач появятся на следующих этапах.</div>');
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function addHistory(role,text){data.history.push({role,text,date:now()});if(data.history.length>150)data.history.shift();save();}
+  function answerFor(text){
+    const t=text.trim();
+    const m=t.match(/^(?:запомни|сохрани)(?:,?\s+что)?\s+(.+)/i);
+    if(m){data.memory.unshift({text:m[1],date:now()});save();return 'Записал в память: '+m[1];}
+    if(/^(?:покажи )?памят/i.test(t)){ $('memoryBtn').click(); return 'Открыл твою память.'; }
+    if(/^(?:привет|здравствуй|добрый)/i.test(t)) return 'Привет. Я на связи. Пока я работаю в тестовом режиме — скоро подключим настоящий интеллект.';
+    return 'Я получил твоё сообщение. Сейчас у меня подключён только интерфейсный режим: настоящий ИИ пока не подключён. Мы добавим его следующим этапом.';
+  }
+  function speak(text){
+    if(!('speechSynthesis' in window))return;
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';u.rate=1;u.onstart=()=>setState('speaking','Я отвечаю','');u.onend=()=>setState('idle','Я рядом','Можешь продолжать');window.speechSynthesis.speak(u);
+  }
+  function send(text){
+    text=text.trim();if(!text)return;
+    addHistory('user',text);$('messageInput').value='';
+    setState('thinking','Думаю…','Обрабатываю сообщение');
+    if(navigator.vibrate)navigator.vibrate(18);
+    setTimeout(()=>{const reply=answerFor(text);addHistory('assistant',reply);setState('idle','Я рядом','Ответ сохранён в истории');speak(reply);},650);
+  }
+  $('composer').onsubmit=e=>{e.preventDefault();send($('messageInput').value);};
+  function startListening(){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){showToast('Голосовой ввод не поддерживается этим браузером. Напиши сообщение.');return;}
+    if(listening){recognition.stop();return;}
+    recognition=new SR();recognition.lang='ru-RU';recognition.interimResults=true;recognition.continuous=false;
+    recognition.onstart=()=>{listening=true;$('micBtn').style.background='#aaa';setState('listening','Я слушаю','Говори — я распознаю речь');if(navigator.vibrate)navigator.vibrate([25,40,25]);};
+    recognition.onresult=e=>{let text='';for(let i=e.resultIndex;i<e.results.length;i++)text+=e.results[i][0].transcript;$('messageInput').value=text;if(e.results[e.results.length-1].isFinal)send(text);};
+    recognition.onerror=()=>showToast('Не удалось распознать речь. Попробуй ещё раз.');
+    recognition.onend=()=>{listening=false;$('micBtn').style.background='#f2f2f2';if(app.dataset.state==='listening')setState('idle','Я рядом','Нажми на микрофон или напиши сообщение');};
+    try{recognition.start();}catch(e){showToast('Не удалось запустить микрофон.');}
+  }
+  $('micBtn').onclick=startListening;
+  if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+})();
+</script>
+</body>
+</html>
